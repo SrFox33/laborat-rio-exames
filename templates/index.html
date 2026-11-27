@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f7">
+  <meta name="description" content="Acompanhamento de agendamentos e exames laboratoriais.">
+  <title>Exames | Portal seguro</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Portal de exames">
+      <span class="brand-icon" aria-hidden="true">+</span>
+      <span>exames<span class="brand-light">.conecta</span></span>
+    </a>
+    <span class="topbar-note">Acompanhamento seguro de exames</span>
+  </header>
+
+  <main>
+    <section class="login-layout" id="login-screen">
+      <div class="login-intro">
+        <p class="eyebrow">Cuidado conectado</p>
+        <h1>Seu exame, acompanhado em cada etapa.</h1>
+        <p>Agendamentos, coleta e processamento organizados em um só lugar, com acesso adequado a cada perfil.</p>
+        <div class="security-note">
+          <span class="security-icon" aria-hidden="true">✓</span>
+          <span>Paciente, recepção, laboratório e RH têm permissões distintas.</span>
+        </div>
+      </div>
+
+      <div class="login-card">
+        <div class="login-tabs" role="tablist" aria-label="Acesso ao sistema">
+          <button class="login-tab is-active" id="login-tab" type="button" role="tab" aria-selected="true">Entrar</button>
+          <button class="login-tab" id="register-tab" type="button" role="tab" aria-selected="false">Criar conta de paciente</button>
+        </div>
+
+        <form id="login-form" class="form-stack">
+          <div>
+            <p class="eyebrow">Bem-vindo(a)</p>
+            <h2>Acesse sua área</h2>
+          </div>
+          <label for="login-email">E-mail</label>
+          <input id="login-email" name="email" type="email" autocomplete="username" required>
+          <label for="login-password">Senha</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+          <button class="button button-primary" type="submit">Entrar com segurança <span aria-hidden="true">→</span></button>
+          <button class="text-button" id="forgot-password-open" type="button">Esqueceu a senha?</button>
+        </form>
+
+        <form id="forgot-password-form" class="form-stack" hidden>
+          <div>
+            <p class="eyebrow">Recuperação de acesso</p>
+            <h2>Esqueceu a senha?</h2>
+            <p>Informe o e-mail da conta de paciente. No protótipo, o token de uso único aparece no terminal do servidor.</p>
+          </div>
+          <label for="forgot-password-email">E-mail</label>
+          <input id="forgot-password-email" name="email" type="email" autocomplete="email" required>
+          <button class="button button-primary" type="submit">Gerar instruções</button>
+          <button class="text-button" id="forgot-password-back" type="button">Voltar para entrar</button>
+        </form>
+
+        <form id="reset-password-form" class="form-stack" hidden>
+          <div>
+            <p class="eyebrow">Token de uso único</p>
+            <h2>Crie uma nova senha</h2>
+            <p>Use o token exibido no terminal do servidor. Ele expira em 20 minutos.</p>
+          </div>
+          <label for="reset-password-token">Token</label>
+          <input id="reset-password-token" name="token" autocomplete="one-time-code" required>
+          <label for="reset-password-new">Nova senha (mínimo 12 caracteres)</label>
+          <input id="reset-password-new" name="password" type="password" autocomplete="new-password" minlength="12" required>
+          <button class="button button-primary" type="submit">Redefinir senha</button>
+          <button class="text-button" id="reset-password-back" type="button">Voltar para entrar</button>
+        </form>
+
+        <form id="register-form" class="form-stack" hidden>
+          <div>
+            <p class="eyebrow">Área do paciente</p>
+            <h2>Crie sua conta</h2>
+          </div>
+          <label for="register-name">Nome completo</label>
+          <input id="register-name" name="name" autocomplete="name" maxlength="100" required>
+          <label for="register-cpf">CPF</label>
+          <input id="register-cpf" name="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14" required>
+          <label for="register-phone">Telefone</label>
+          <input id="register-phone" name="phone" type="tel" autocomplete="tel" maxlength="20">
+          <label for="register-email">E-mail</label>
+          <input id="register-email" name="email" type="email" autocomplete="email" maxlength="160" required>
+          <label for="register-password">Senha (mínimo 12 caracteres)</label>
+          <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="12" required>
+          <button class="button button-primary" type="submit">Criar conta <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="form-status" id="login-status" role="status" aria-live="polite"></p>
+        <p class="demo-hint">Protótipo local com dados fictícios. Não use informações reais de saúde.</p>
+      </div>
+    </section>
+
+    <section class="portal" id="portal" hidden>
+      <div class="portal-heading">
+        <div>
+          <p class="eyebrow" id="role-label">Área segura</p>
+          <h1 id="welcome-heading">Olá!</h1>
+        </div>
+        <div class="account-actions">
+          <span id="account-detail"></span>
+          <button class="button button-outline" id="logout-button" type="button">Sair</button>
+        </div>
+      </div>
+
+      <p class="global-status" id="global-status" role="status" aria-live="polite"></p>
+
+      <section class="role-panel" id="change-password-panel" hidden aria-labelledby="change-password-heading">
+        <div class="content-card">
+          <form class="form-stack" id="change-password-form">
+            <div>
+              <p class="eyebrow">Primeiro acesso</p>
+              <h2 id="change-password-heading">Troque sua senha temporária</h2>
+              <p>Por segurança, é necessário escolher uma senha pessoal antes de continuar.</p>
+            </div>
+            <label for="current-password">Senha temporária atual</label>
+            <input id="current-password" name="current_password" type="password" autocomplete="current-password" required>
+            <label for="new-password">Nova senha (mínimo 12 caracteres)</label>
+            <input id="new-password" name="new_password" type="password" autocomplete="new-password" minlength="12" required>
+            <button class="button button-primary" type="submit">Salvar nova senha</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="role-panel" id="patient-panel" hidden aria-labelledby="patient-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Área do paciente</p>
+            <h2 id="patient-heading">Seus exames</h2>
+          </div>
+          <span class="privacy-chip">Visível somente para você</span>
+        </div>
+
+        <div class="patient-layout">
+          <div class="content-card">
+            <div class="card-heading">
+              <div>
+                <h3>Acompanhe seus exames</h3>
+                <p>Consulte agendamentos, andamento e disponibilidade de resultados.</p>
+              </div>
+              <button class="button button-outline button-small" id="refresh-patient" type="button">Atualizar</button>
+            </div>
+            <div class="exam-list" id="patient-exams"></div>
+          </div>
+
+          <form class="content-card form-stack" id="appointment-form">
+            <div>
+              <h3>Solicitar agendamento</h3>
+              <p>Escolha um tipo de exame e um horário disponível.</p>
+            </div>
+            <label for="appointment-type">Tipo de exame</label>
+            <select id="appointment-type" name="exam_type" required></select>
+            <p class="helper-text" id="preparation-help"></p>
+            <label for="appointment-date">Data</label>
+            <input id="appointment-date" name="date" type="date" required>
+            <label for="appointment-time">Horário disponível</label>
+            <select id="appointment-time" name="time" required>
+              <option value="">Selecione uma data primeiro</option>
+            </select>
+            <button class="button button-primary" type="submit">Solicitar horário</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="role-panel" id="reception-panel" hidden aria-labelledby="reception-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Operação e atendimento</p>
+            <h2 id="reception-heading">Painel da recepção</h2>
+          </div>
+          <span class="privacy-chip">Acesso interno autorizado</span>
+        </div>
+        <div class="content-card">
+          <form class="filter-form" id="reception-filter">
+            <div class="filter-field filter-search">
+              <label for="reception-search">Buscar por paciente, CPF, código ou exame</label>
+              <input id="reception-search" type="search" maxlength="100" placeholder="Digite para filtrar">
+            </div>
+            <div class="filter-field">
+              <label for="reception-status">Situação</label>
+              <select id="reception-status">
+                <option value="">Todas</option>
+                <option>AGENDADO</option>
+                <option>AGUARDANDO COLETA</option>
+                <option>COLETADO</option>
+                <option>AGUARDANDO ENVIO</option>
+                <option>EM TRANSPORTE</option>
+                <option>NÃO RECEBIDO</option>
+                <option>RECEBIDO</option>
+                <option>EM PROCESSAMENTO</option>
+                <option>PENDÊNCIA</option>
+                <option>CONCLUÍDO</option>
+                <option>RESULTADO LIBERADO</option>
+                <option value="ATRASADO">ATRASADO</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="reception-lab">Laboratório</label>
+              <select id="reception-lab"><option value="">Todos</option></select>
+            </div>
+            <div class="filter-field">
+              <label for="reception-date">Data agendada</label>
+              <input id="reception-date" type="date">
+            </div>
+            <div class="filter-field">
+              <label for="reception-priority">Prioridade</label>
+              <select id="reception-priority">
+                <option value="">Todas</option>
+                <option value="1">Prioritários</option>
+                <option value="0">Rotina</option>
+              </select>
+            </div>
+            <button class="button button-primary" type="submit">Buscar</button>
+          </form>
+          <p class="helper-text">CPF mascarado na lista. Prioridades e atrasos aparecem primeiro.</p>
+          <div class="exam-list" id="reception-exams"></div>
+        </div>
+      </section>
+
+      <section class="role-panel" id="lab-panel" hidden aria-labelledby="lab-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Processamento e amostras</p>
+            <h2 id="lab-heading">Painel do laboratório</h2>
+          </div>
+          <span class="privacy-chip" id="lab-unit"></span>
+        </div>
+        <div class="content-card">
+          <div class="card-heading">
+            <div>
+              <h3>Exames encaminhados à sua unidade</h3>
+              <p>Esta lista contém somente solicitações atribuídas ao seu laboratório.</p>
+            </div>
+            <button class="button button-outline button-small" id="refresh-lab" type="button">Atualizar</button>
+          </div>
+          <div class="exam-list" id="lab-exams"></div>
+        </div>
+      </section>
+
+      <section class="role-panel" id="hr-panel" hidden aria-labelledby="hr-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Administração de acessos</p>
+            <h2 id="hr-heading">Equipe e permissões</h2>
+          </div>
+          <span class="privacy-chip">Sem acesso a dados de pacientes</span>
+        </div>
+        <div class="patient-layout">
+          <form class="content-card form-stack" id="staff-create-form">
+            <div>
+              <h3>Adicionar funcionário</h3>
+              <p>Crie acesso para recepção ou para uma unidade laboratorial. A senha temporária deve ser trocada no primeiro acesso.</p>
+            </div>
+            <label for="staff-name">Nome completo</label>
+            <input id="staff-name" name="name" maxlength="100" required>
+            <label for="staff-email">E-mail</label>
+            <input id="staff-email" name="email" type="email" maxlength="160" required>
+            <label for="staff-role">Área</label>
+            <select id="staff-role" name="role" required>
+              <option value="lab">Laboratório</option>
+              <option value="reception">Recepção</option>
+            </select>
+            <div id="staff-lab-field">
+              <label for="staff-lab">Unidade laboratorial</label>
+              <select id="staff-lab" name="lab_id" required></select>
+            </div>
+            <label for="staff-temporary-password">Senha temporária (mínimo 12 caracteres)</label>
+            <input id="staff-temporary-password" name="temporary_password" type="password" autocomplete="new-password" minlength="12" required>
+            <button class="button button-primary" type="submit">Criar acesso</button>
+          </form>
+          <div class="content-card">
+            <div class="card-heading">
+              <div>
+                <h3>Acessos de funcionários</h3>
+                <p>Desative contas para remover o acesso sem apagar o histórico de auditoria.</p>
+              </div>
+              <button class="button button-outline button-small" id="refresh-staff" type="button">Atualizar</button>
+            </div>
+            <div class="exam-list" id="staff-list"></div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <dialog class="history-dialog" id="history-dialog">
+    <div class="dialog-heading">
+      <div>
+        <p class="eyebrow">Rastreabilidade</p>
+        <h2>Histórico do exame</h2>
+      </div>
+      <button class="icon-button" id="close-history" type="button" aria-label="Fechar histórico">×</button>
+    </div>
+    <ol class="history-list" id="history-list"></ol>
+  </dialog>
+
+  <footer class="page-footer">
+    <span>Exames Conecta · Protótipo de demonstração</span>
+    <span>Os dados exibidos são fictícios.</span>
+  </footer>
+</body>
+</html>
